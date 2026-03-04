@@ -269,7 +269,7 @@ export const VaultSettingsDialog: FC<VaultSettingsDialogProps> = ({ currentUser,
                 )}
                  {currentUser.vaultPasswordHash && (
                   <div className="pt-4 border-t">
-                    <FormLabel className="text-sm font-medium">Forgot Vault Password?</FormLabel>
+                    <p className="text-sm font-medium">Forgot Vault Password?</p>
                     <p className="text-xs text-muted-foreground mb-2">
                       If 2FA is enabled on your account, you can reset (remove) your vault password.
                     </p>

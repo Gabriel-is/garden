@@ -220,7 +220,7 @@ export const SeedProfileCard: FC<SeedCardProps> = ({ seed, listType, onVault, on
 
         {generatedPassword && canGeneratePassword && (
           <div className="rounded-md bg-card/50 dark:bg-card/20 p-3">
-            <Label className="text-xs font-semibold text-muted-foreground">Generated Password:</Label>
+            <p className="text-xs font-semibold text-muted-foreground">Generated Password:</p>
             <div className="flex w-full items-center space-x-2 mt-1">
               <Input
                 readOnly
