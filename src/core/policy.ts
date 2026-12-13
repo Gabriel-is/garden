@@ -47,8 +47,11 @@ export function canonicalPolicy(input: Partial<Policy> = {}): Policy {
     throw new PolicyError(`length must be an integer from ${MIN_LENGTH} to ${MAX_LENGTH}`);
   }
   for (const c of CLASSES) {
-    if (!(p[c] in RULE_CODE)) throw new PolicyError(`${c} must be off, on or required`);
+    if (typeof p[c] !== 'string' || !Object.hasOwn(RULE_CODE, p[c])) {
+      throw new PolicyError(`${c} must be off, on or required`);
+    }
   }
+  if (typeof p.symbolSet !== 'string') throw new PolicyError('symbolSet must be a string');
 
   if (p.symbols === 'off') {
     p.symbolSet = '';

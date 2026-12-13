@@ -11,7 +11,11 @@ export class PhraseError extends Error {
   override name = 'PhraseError';
 }
 
+/** In `u` mode only unpaired surrogates match \p{Cs}; they have no UTF-8 encoding. */
+const LONE_SURROGATE = /\p{Cs}/u;
+
 export function normalizePhrase(phrase: string): string {
+  if (LONE_SURROGATE.test(phrase)) throw new PhraseError('phrase is not valid Unicode (unpaired surrogate)');
   const folded = phrase.normalize('NFKC').toLowerCase().normalize('NFKC');
   const out = folded.replace(WS_RUN, ' ').replace(WS_EDGES, '');
   if (out.length === 0) throw new PhraseError('phrase is empty after normalization');

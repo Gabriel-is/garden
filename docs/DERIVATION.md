@@ -36,7 +36,9 @@ normalize(p) = collapse_ws( NFKC( lower( NFKC(p) ) ) )
   U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000–U+200A, U+2028, U+2029, U+202F, U+205F,
   U+3000, U+FEFF.
 
-The result must be non-empty and at most 1024 UTF-8 bytes. Otherwise derivation fails.
+The input must be valid Unicode (a string with an unpaired UTF-16 surrogate is rejected, not
+replaced with U+FFFD). The result must be non-empty and at most 1024 UTF-8 bytes. Otherwise
+derivation fails.
 
 So `"  Gmail "`, `"GMAIL"`, `"ｇｍａｉｌ"` and `"gmail"` all give the same password, and so do
 `"work  email"` and `"Work\temail"`.
@@ -92,8 +94,13 @@ info = lp(utf8("walled-garden/v1/password"))
     || u8(length)
     || u8(lower) || u8(upper) || u8(digits) || u8(symbols)
     || lp(utf8(symbolSet))
-S    = HKDF-Expand(PRK, info, 8160)          # 255 × 32 bytes, the HKDF maximum
+S    = B_0 || B_1 || B_2 || …                 # read lazily, as many blocks as sampling needs
+B_0  = HKDF-Expand(PRK, info, 8160)              # 255 × 32 bytes, the HKDF maximum
+B_j  = HKDF-Expand(PRK, info || u32(j), 8160)    # j = 1 … 65535, continuation blocks
 ```
+
+`info` is fully length-prefixed, so `info || u32(j)` can never equal the `info` of some other
+request. Each block is a separate, domain-separated HKDF output.
 
 The whole policy goes into `info`, so changing any part of it (length included) gives an unrelated
 password. Two different lengths never share a prefix.
@@ -105,16 +112,21 @@ password. Two different lengths never share a prefix.
 loop:
     candidate = ""
     while len(candidate) < length:
-        b = next byte of S            # running out of S is an error
+        b = next byte of S            # running out of all 65536 blocks is an error
         if b < limit: candidate += alphabet[b mod n]
     if candidate contains ≥1 char of every required class: return candidate
     # otherwise throw the candidate away and keep reading S
 ```
 
 Throwing away whole candidates gives a uniform distribution over every password that satisfies the
-policy. Forcing one character per class into fixed positions would skew it. The worst allowed
-policy (length 4, all four classes required, the full alphabet) passes about 6.6% of the time and
-uses about 5.5 bytes per try. The chance of 8160 bytes running out is below 10⁻⁴⁰.
+policy. Forcing one character per class into fixed positions would skew it.
+
+How much of `S` gets used: with the default policy, one candidate almost always succeeds (about 46
+bytes). The worst allowed policy is length 4, all four classes required and a **one-character**
+symbol set. It passes about 1.03% of the time and uses about 4.06 bytes per try, so `B_0` alone runs
+out with probability about 10⁻⁹, which is why continuation blocks exist. With 65536 blocks the
+failure probability is below 10⁻⁵⁰⁰⁰⁰⁰. Every v1 vector so far is decided within `B_0`. The `stream`
+vectors pin `B_1` directly.
 
 ## 6. Rotation
 

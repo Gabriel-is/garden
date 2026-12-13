@@ -10,6 +10,7 @@ import {
   PhraseError,
   PolicyError,
 } from '../src/core';
+import { sample } from '../src/core/derive';
 
 const s = new Uint8Array(32).fill(1);
 
@@ -31,6 +32,9 @@ describe('input validation', () => {
     expect(() => normalizePhrase(' \t　﻿ ')).toThrow(PhraseError);
     expect(() => normalizePhrase('a'.repeat(1025))).toThrow(PhraseError);
     expect(normalizePhrase('a'.repeat(1024))).toHaveLength(1024);
+    expect(() => normalizePhrase('gmail\uD800')).toThrow(PhraseError);
+    expect(() => normalizePhrase('\uDC00gmail')).toThrow(PhraseError);
+    expect(normalizePhrase('\uD83C\uDF31')).toBe('🌱');
   });
 
   it('rejects bad policies', () => {
@@ -43,6 +47,27 @@ describe('input validation', () => {
     expect(() => canonicalPolicy({ symbolSet: '' })).toThrow(PolicyError);
     expect(() => canonicalPolicy({ symbolSet: '€' })).toThrow(PolicyError);
     expect(() => canonicalPolicy({ lower: 'yes' as never })).toThrow(PolicyError);
+    expect(() => canonicalPolicy({ lower: 'toString' as never })).toThrow(PolicyError);
+    expect(() => canonicalPolicy({ digits: 'constructor' as never })).toThrow(PolicyError);
+    expect(() => canonicalPolicy({ symbolSet: undefined as never })).toThrow(PolicyError);
+    expect(() => canonicalPolicy({ symbolSet: 42 as never })).toThrow(PolicyError);
+  });
+
+  it('sampling continues into later blocks instead of failing', () => {
+    // A source that yields only rejected bytes for the first 8160 reads, then good ones.
+    let i = 0;
+    const next = () => (i++ < 8160 ? 255 : 0);
+    const p = canonicalPolicy({ length: 4, lower: 'on', upper: 'off', digits: 'off', symbols: 'off' });
+    expect(sample(next, p)).toBe('aaaa');
+    expect(() => sample(() => undefined, p)).toThrow(DerivationError);
+  });
+
+  it('the worst allowed policy still derives', () => {
+    for (let k = 0; k < 50; k++) {
+      expect(derivePassword({ seeds: [s], phrase: `site ${k}`, policy: { length: 4, symbolSet: '!' } })).toMatch(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*!)[a-zA-Z\d!]{4}$/,
+      );
+    }
   });
 
   it('canonicalizes symbols and ignores the set when symbols are off', () => {

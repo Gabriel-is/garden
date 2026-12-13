@@ -13,7 +13,10 @@ export const MAX_COUNTER = 0xffffffff;
 const LABEL_ROOT = utf8('walled-garden/v1');
 const LABEL_CHAIN = utf8('walled-garden/v1/chain');
 const LABEL_PASSWORD = utf8('walled-garden/v1/password');
-const STREAM_BYTES = 255 * 32;
+/** HKDF-Expand's maximum output (255 SHA-256 blocks). */
+export const BLOCK_BYTES = 255 * 32;
+/** Continuation blocks allowed before giving up. Spec §5: unreachable in practice for any valid policy. */
+export const MAX_BLOCKS = 1 << 16;
 
 export class DerivationError extends Error {
   override name = 'DerivationError';
@@ -67,18 +70,49 @@ export function passwordInfo(normalizedPhrase: string, counter: number, p: Polic
   );
 }
 
+/** A source of bytes; returns undefined when exhausted. */
+export type ByteSource = () => number | undefined;
+
+/** Bytes of one Uint8Array, in order. */
+export function bytesOf(stream: Uint8Array): ByteSource {
+  let i = 0;
+  return () => (i < stream.length ? stream[i++] : undefined);
+}
+
+/**
+ * The derivation stream S of spec §5: block 0 is HKDF-Expand(PRK, info, 8160) and block j ≥ 1 is
+ * HKDF-Expand(PRK, info || u32(j), 8160). Later blocks are computed only if sampling needs them,
+ * which for normal policies is never. `onBlock` sees each block so the caller can wipe it.
+ */
+export function streamOf(prk: Uint8Array, info: Uint8Array, onBlock: (b: Uint8Array) => void): ByteSource {
+  let j = 0;
+  let block = new Uint8Array(0);
+  let i = 0;
+  return () => {
+    if (i >= block.length) {
+      if (j >= MAX_BLOCKS) return undefined;
+      const blockInfo = j === 0 ? info : concat(info, u32(j));
+      block = expand(sha256, prk, blockInfo, BLOCK_BYTES);
+      if (j > 0) wipe(blockInfo);
+      onBlock(block);
+      j++;
+      i = 0;
+    }
+    return block[i++];
+  };
+}
+
 /** Map a byte stream to a policy-compliant password by rejection sampling. */
-export function sample(stream: Uint8Array, p: Policy): string {
+export function sample(next: ByteSource, p: Policy): string {
   const chars = alphabet(p);
   const n = chars.length;
   const limit = 256 - (256 % n);
   const required = requiredSets(p);
-  let i = 0;
   for (;;) {
     let candidate = '';
     while (candidate.length < p.length) {
-      if (i >= stream.length) throw new DerivationError('byte stream exhausted (should never happen)');
-      const b = stream[i++]!;
+      const b = next();
+      if (b === undefined) throw new DerivationError('byte stream exhausted');
       if (b < limit) candidate += chars[b % n];
     }
     if (required.every((set) => [...candidate].some((ch) => set.includes(ch)))) return candidate;
@@ -94,13 +128,16 @@ export function derivePassword(req: SiteRequest): string {
   const phrase = normalizePhrase(req.phrase);
   const policy = canonicalPolicy(req.policy);
 
-  const key = chainKey(req.seeds);
-  const prk = extract(sha256, key, LABEL_ROOT);
-  const info = passwordInfo(phrase, counter, policy);
-  const stream = expand(sha256, prk, info, STREAM_BYTES);
+  const blocks: Uint8Array[] = [];
+  let key: Uint8Array | undefined;
+  let prk: Uint8Array | undefined;
+  let info: Uint8Array | undefined;
   try {
-    return sample(stream, policy);
+    key = chainKey(req.seeds);
+    prk = extract(sha256, key, LABEL_ROOT);
+    info = passwordInfo(phrase, counter, policy);
+    return sample(streamOf(prk, info, (b) => blocks.push(b)), policy);
   } finally {
-    wipe(key, prk, stream);
+    wipe(key, prk, info, ...blocks);
   }
 }

@@ -13,7 +13,7 @@ npm ci
 npm run check   # typecheck, tests, and the independent Python reference vs. the vectors
 ```
 
- See [AUDIT.md](AUDIT.md) for how the original Firebase prototype was reviewed and
+See [AUDIT.md](AUDIT.md) for how the original Firebase prototype was reviewed and
 why it's being rebuilt.
 
 ## License

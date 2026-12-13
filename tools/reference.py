@@ -21,6 +21,7 @@ UPPER = LOWER.upper()
 DIGITS = "0123456789"
 SYMBOLS = "".join(chr(c) for c in range(0x21, 0x7F) if not chr(c).isalnum())
 RULES = {"off": 0, "on": 1, "required": 2}
+SECTIONS = ("normalize", "chain", "password", "fingerprint", "stream")
 DEFAULT = {"length": 32, "lower": "required", "upper": "required", "digits": "required",
            "symbols": "required", "symbolSet": SYMBOLS}
 
@@ -43,6 +44,7 @@ def hkdf_expand(prk: bytes, info: bytes, length: int) -> bytes:
 
 
 def normalize(p: str) -> str:
+    p.encode("utf-8")  # raises on unpaired surrogates, as the spec requires
     s = unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", p).lower())
     s = WS_RUN.sub(" ", s).strip(" ")
     if not s or len(s.encode()) > 1024:
@@ -65,21 +67,33 @@ def chain(seeds: list) -> bytes:
     return k
 
 
-def derive(seeds: list, phrase: str, counter: int, pol: dict) -> str:
-    q = policy(pol)
-    P = normalize(phrase)
+def prk_info(seeds: list, phrase: str, counter: int, q: dict):
     prk = hkdf_extract(b"walled-garden/v1", chain(seeds))
-    info = (lp(b"walled-garden/v1/password") + counter.to_bytes(4, "big") + lp(P.encode())
+    info = (lp(b"walled-garden/v1/password") + counter.to_bytes(4, "big") + lp(normalize(phrase).encode())
             + bytes([q["length"], RULES[q["lower"]], RULES[q["upper"]], RULES[q["digits"]],
                      RULES[q["symbols"]]]) + lp(q["symbolSet"].encode()))
-    stream = hkdf_expand(prk, info, 8160)
+    return prk, info
+
+
+def block(prk: bytes, info: bytes, j: int) -> bytes:
+    return hkdf_expand(prk, info if j == 0 else info + j.to_bytes(4, "big"), 8160)
+
+
+def stream(prk: bytes, info: bytes):
+    for j in range(65536):
+        yield from block(prk, info, j)
+
+
+def derive(seeds: list, phrase: str, counter: int, pol: dict) -> str:
+    q = policy(pol)
+    prk, info = prk_info(seeds, phrase, counter, q)
     sets = {"lower": LOWER, "upper": UPPER, "digits": DIGITS, "symbols": q["symbolSet"]}
     order = ["lower", "upper", "digits", "symbols"]
     alpha = "".join(sets[c] for c in order if q[c] != "off")
     req = [sets[c] for c in order if q[c] == "required"]
     n = len(alpha)
     limit = 256 - 256 % n
-    it = iter(stream)
+    it = stream(prk, info)
     while True:
         cand = []
         while len(cand) < q["length"]:
@@ -106,6 +120,10 @@ def compute(doc: dict) -> dict:
                                v.get("policy", {}))
     for v in doc["fingerprint"]:
         v["expected"] = fingerprint(seeds[v["seed"]])
+    for v in doc["stream"]:
+        prk, info = prk_info([seeds[s] for s in v["seeds"]], v["phrase"], v.get("counter", 1),
+                             policy(v.get("policy", {})))
+        v["expected"] = block(prk, info, v["block"])[v["offset"]:v["offset"] + v["bytes"]].hex()
     return doc
 
 
@@ -123,12 +141,12 @@ def main() -> int:
         return 0
     if json.dumps(computed, sort_keys=True) != original:
         a, b = json.loads(original), computed
-        for sec in ("normalize", "chain", "password", "fingerprint"):
+        for sec in SECTIONS:
             for x, y in zip(a[sec], b[sec]):
                 if x != y:
                     print(f"MISMATCH in {sec}: {x.get('name', x)}\n  file: {x.get('expected')}\n  ref:  {y['expected']}")
         return 1
-    n = sum(len(doc[s]) for s in ("normalize", "chain", "password", "fingerprint"))
+    n = sum(len(doc[s]) for s in SECTIONS)
     print(f"reference implementation agrees with all {n} vectors in {path}")
     return 0
 

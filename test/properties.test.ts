@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ALL_SYMBOLS, canonicalPolicy, derivePassword, normalizePhrase, type ClassRule, type Policy } from '../src/core';
 import { alphabet, DIGITS, LOWER, UPPER } from '../src/core/policy';
-import { sample } from '../src/core/derive';
+import { bytesOf, sample } from '../src/core/derive';
 
 const seedArb = fc.uint8Array({ minLength: 32, maxLength: 32 });
 const phraseArb = fc.string({ minLength: 1, maxLength: 40 }).filter((s) => {
@@ -104,7 +104,8 @@ describe('properties', () => {
 
 describe('no modulo bias', () => {
   // Chi-square goodness of fit for uniform output. 94-symbol alphabet, 94 bins, df = 93.
-  // Critical value at p = 0.0001 is about 155; a biased `byte % 94` mapping scores ~ thousands here.
+  // Critical value at p = 0.0001 is about 152.6 (we use 155). A biased `byte % 94` mapping scores in
+  // the hundreds even on the small 8160-byte control sample below.
   const CRIT_93 = 155;
 
   function chiSquare(counts: Map<string, number>, bins: number, total: number): number {
@@ -122,7 +123,7 @@ describe('no modulo bias', () => {
     for (let i = 0; i < 400; i++) {
       // Deterministic "uniform" bytes so CI can't flake: HKDF output under a fixed test key.
       const stream = expand(sha256, new Uint8Array(32).fill(9), Uint8Array.of(i >> 8, i & 0xff), 8160);
-      for (const ch of sample(stream, p)) {
+      for (const ch of sample(bytesOf(stream), p)) {
         counts.set(ch, (counts.get(ch) ?? 0) + 1);
         total++;
       }
