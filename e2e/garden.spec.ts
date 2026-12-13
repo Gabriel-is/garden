@@ -50,6 +50,7 @@ test.describe('hardening', () => {
     await expect(err).toContainText("don't match");
     await page.getByRole('button', { name: 'Suggest a passphrase' }).click();
     await expect(page.locator('.meter')).toHaveAttribute('data-score', '4');
+    await expect(page.getByText("It's a toy, for now.")).toBeVisible();
   });
 });
 

@@ -210,6 +210,12 @@ function showWelcome(): void {
     form,
     h('div', { class: 'below' }, button('I have a backup file', () => openRestoreSheet(false), { kind: 'ghost', icon: 'upload' })),
     h(
+      'p',
+      { class: 'toy-note' },
+      h('strong', { text: "It's a toy, for now. " }),
+      "It's new and hasn't had an outside security audit. There are no accounts by design: your garden lives only in this browser, so keep a backup.",
+    ),
+    h(
       'ul',
       { class: 'promises' },
       h('li', {}, icon('shield', 16), 'No server, no account'),

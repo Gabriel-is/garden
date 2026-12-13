@@ -196,6 +196,20 @@ p {
   justify-content: center;
 }
 
+.toy-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+  max-width: 40ch;
+  margin: 0 auto;
+}
+
+.toy-note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .promises {
   display: flex;
   justify-content: center;

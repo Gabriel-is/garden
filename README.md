@@ -4,6 +4,10 @@
 secret with a name, color and emoji) plus a short phrase like `github.com` always grows the same
 strong password. There is no server, no account and no password database to sync or leak.
 
+> **It's a toy, for now.** It's new and hasn't had an outside security audit. There are no
+> accounts by design: your garden lives only in this browser, so keep a backup, and don't make it
+> the only home for passwords you can't afford to lose.
+
 <p align="center"><img src="docs/demo.gif" width="720" alt="Creating a garden: a fingerprint flower appears, three seeds are planted as flowers, and passwords for github.com and mail.proton.me are grown, revealed and copied, then the garden locks."></p>
 
 ## Why it's different
