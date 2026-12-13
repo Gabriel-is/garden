@@ -12,6 +12,7 @@ format once it lands.
 ## Design documents
 
 - [docs/DERIVATION.md](docs/DERIVATION.md) is the normative derivation spec, v1.
+- [docs/VAULT.md](docs/VAULT.md) is the encrypted vault, locked seed and backup format, v1.
 - [THREAT_MODEL.md](THREAT_MODEL.md) covers what is and isn't protected.
 - [AUDIT.md](AUDIT.md) is the review of the original prototype and why it was replaced.
 
@@ -24,6 +25,9 @@ npm ci && npm test                                         # TypeScript (src/cor
 python3 -I tools/reference.py --check test/vectors/v1.json  # Python, stdlib only
 ```
 
+`test/vectors/vault-v1.json` is a committed vault file (with locked seeds) that every future
+version must still open, giving the same passwords.
+
 v1 output never changes. Any change that would alter a password is a new derivation version.
 
 ## Dependencies
@@ -32,7 +36,10 @@ Runtime dependencies are kept to a minimum and pinned exactly. Each one must jus
 
 | Package | Why | Notes |
 |---|---|---|
-| `@noble/hashes` | SHA-256, HMAC, HKDF | Audited, no dependencies, synchronous (so derivation needs no async plumbing) |
+| `@noble/hashes` | SHA-256, HMAC, HKDF, Argon2id | Audited, no dependencies. Pinned by RFC 5869 and RFC 9106 test vectors |
+| `@scure/bip39` | 24-word seed backups | Audited, by the same author, depends only on `@noble/hashes`. Pinned by the BIP39 reference vectors |
+
+AES-256-GCM comes from WebCrypto (built into the browser), not from a package.
 
 Dev dependencies (`typescript`, `vitest`, `fast-check`, `@types/node`) never reach the shipped app.
 CI installs with `--ignore-scripts` and runs `npm audit signatures`. GitHub Actions are pinned by

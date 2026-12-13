@@ -5,7 +5,9 @@
   "description": "Deterministic, offline, client-side password generator",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -14,7 +16,8 @@
     "check": "npm run typecheck && npm test && npm run vectors:check"
   },
   "dependencies": {
-    "@noble/hashes": "2.5.0"
+    "@noble/hashes": "2.5.0",
+    "@scure/bip39": "2.5.0"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

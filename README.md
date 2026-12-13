@@ -4,8 +4,8 @@ A deterministic password generator that runs entirely in your browser. A **seed*
 secret with a name, color and emoji) plus a short phrase like `gmail` always gives the same strong
 password. There is nothing to sync and no password database.
 
-Work in progress. The core crypto library is done: [docs/DERIVATION.md](docs/DERIVATION.md) is the
-spec, [THREAT_MODEL.md](THREAT_MODEL.md) covers what it protects, and [SECURITY.md](SECURITY.md)
+Work in progress. The core crypto library and the encrypted vault are done.
+[docs/DERIVATION.md](docs/DERIVATION.md) and [docs/VAULT.md](docs/VAULT.md) are the specs, [THREAT_MODEL.md](THREAT_MODEL.md) covers what it protects, and [SECURITY.md](SECURITY.md)
 covers reporting issues and checking the vectors.
 
 ```bash

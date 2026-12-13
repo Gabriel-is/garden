@@ -4,8 +4,8 @@ Walled Garden turns a **seed** (256 random bits) plus a site **phrase** into a p
 device, with no server. This document says what that protects against and what it doesn't. The
 derivation itself is specified in [docs/DERIVATION.md](docs/DERIVATION.md).
 
-Status: the core library is done. The vault (step 3) and the UI (step 4) will add their own sections
-as they land.
+Status: the core library and the vault are done ([docs/VAULT.md](docs/VAULT.md)). The UI (step 4)
+will add its own section.
 
 ## Assets
 
@@ -24,10 +24,16 @@ to brute-force a 256-bit seed through HKDF, which can't be done. *This is the ma
 LessPass and Spectre.* There, the only secret is a memorized master password, so one leaked site
 password allows an offline dictionary attack on the master and on every site.
 
-**A2. Someone has a copy of your encrypted vault or backup** (step 3).
-They have to guess the master passphrase through Argon2id. Security comes down to passphrase
-strength times Argon2id cost. Locked seeds need a second guess against their own Argon2id salt.
-Use a long passphrase. The UI will show strength and refuse weak ones.
+**A2. Someone has a copy of your encrypted vault or backup.**
+They have to guess the master passphrase through Argon2id (128 MiB, t=3 by default, never below 64
+MiB/t=2). Each guess costs about a second of laptop time and 128 MiB of RAM. Security comes down to
+passphrase strength times that cost. Locked seeds need a second guess against their own
+salt and passphrase. The header is bound as AES-GCM associated data, so the attacker can't lower
+the cost parameters of your file and wait for you to re-save it, and can't swap ciphertexts between
+files. Passphrases must be 10+ characters. Use a few random words.
+
+**A2b. Someone has your 24 words for a seed.** That's the seed itself, so treat the paper like the
+seed. They'd still need to guess your site phrases, but phrases like `gmail` are easy to guess.
 
 **A3. Someone sees your screen over your shoulder.** The fingerprint flower reveals about 15.6 bits
 of a key derived with Argon2id. That isn't enough to verify a guess by itself, but it narrows an
@@ -46,8 +52,8 @@ locally. A compromised GitHub Pages deploy could serve bad code. See SECURITY.md
 release.
 
 **A6. You lose your seeds.** This is the biggest risk for any deterministic manager that uses
-random seeds. Mitigations (step 3): an encrypted backup export, a 24-word mnemonic per seed, and
-prompts to back up after a seed is created.
+random seeds. Mitigations: an encrypted backup file, 24 words per seed on paper, and a
+`backedUpAt` mark on every seed, so the UI can nag about any seed that has never been backed up.
 
 ## Properties the core guarantees (tested)
 
@@ -68,6 +74,8 @@ prompts to back up after a seed is created.
   splitting secrets across places, and memorability, not strength.
 - **Rotating a password means bumping a counter**, and the counter has to be remembered (it's
   stored in the vault). If you lose your site list, you'll have to try counters 1, 2, 3…
+- **Passphrase typos at creation.** Decryption catches typos at unlock. At creation, the passphrase
+  is typed twice and the fingerprint flower is shown so you can recognize it later.
 - **JavaScript can't guarantee secrets are erased from memory.** We overwrite the buffers we own,
   but the engine may have made copies, and strings can't be erased at all.
 - **A deterministic password can't be changed without changing an input.** If a site forces a
