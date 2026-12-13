@@ -1,26 +1,12 @@
-# Garden
+# Walled Garden
 
-Next.js app with Firebase backend, built with shadcn/ui components and Tailwind CSS.
+A deterministic password generator that runs entirely in your browser. A **seed** (a random 256-bit
+secret with a name, color and emoji) plus a short phrase like `gmail` always gives the same strong
+password. There is nothing to sync and no password database.
 
-## Stack
-
-- **Next.js 15** — React framework with Turbopack
-- **Firebase** — Backend (auth, database, hosting)
-- **shadcn/ui** — Radix UI + Tailwind component library
-- **TanStack Query** — Data fetching with Firebase integration
-- **Recharts** — Data visualization
-- **TypeScript**
-
-## Development
-
-```bash
-npm install
-npm run dev          # Dev server on port 9002
-npm run build        # Production build
-npm run lint         # ESLint
-npm run typecheck    # TypeScript check
-```
+Work in progress. See [AUDIT.md](AUDIT.md) for how the original Firebase prototype was reviewed and
+why it's being rebuilt.
 
 ## License
 
-AGPL-3.0 — see [LICENSE](LICENSE).
+AGPL-3.0. See [LICENSE](LICENSE).

@@ -1,13 +1,13 @@
 # Garden — Project Guidelines
 
 ## Project Details
-- **Stack:** Next.js 15 + Firebase + shadcn/ui + Tailwind
-- **GitHub:** Gabriel-is/garden
+- **Stack:** Vite + TypeScript, static offline PWA, no server. Minimal pinned runtime deps.
+- **GitHub:** Gabriel-is/garden (public)
+- **Audit of the old Firebase prototype:** see AUDIT.md
 
-## Project-Specific Linting
-- Has `npm run lint` (Next.js built-in ESLint)
-- Run `npm run lint` before every commit
-- TypeScript checks: `npm run typecheck`
+## Project-Specific Checks
+- `npm run typecheck` and `npm test` before every commit (set up in the core crypto PR)
+- Never change derivation output without bumping the policy/derivation version and updating test vectors
 
 # Session Workflow
 
