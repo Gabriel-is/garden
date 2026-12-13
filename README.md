@@ -36,7 +36,7 @@ strong password. There is no server, no account and no password database to sync
    number to bump when a site makes you change your password.
 
 The garden locks itself after a few idle minutes (you choose how many), or when you close the tab.
-It works offline once loaded, and you can install it as an app.
+It's a website: there's nothing to download, and it keeps working offline once loaded.
 
 ## Security
 
