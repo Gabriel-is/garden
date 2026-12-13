@@ -182,6 +182,8 @@ export interface NewSeedInput {
   image?: string;
 }
 
+export type SeedPatch = Partial<Omit<NewSeedInput, 'image'>> & { image?: string | null };
+
 export interface NewSiteInput {
   phrase: string;
   chain: string[];
@@ -311,9 +313,14 @@ export class Vault {
     return meta;
   }
 
-  updateSeed(id: string, patch: Partial<NewSeedInput>): SeedMeta {
+  /** Change a seed's cosmetics. Pass `image: null` to remove its image. */
+  updateSeed(id: string, patch: SeedPatch): SeedMeta {
     const s = this.#seed(id);
-    const next = readMeta({ ...writeMeta(s), ...patch });
+    const { image, ...rest } = patch;
+    const base = writeMeta(s);
+    if (image === null) delete base.image;
+    const next = readMeta({ ...base, ...rest, ...(typeof image === 'string' ? { image } : {}) });
+    if (next.image === undefined) delete s.image;
     Object.assign(s, next);
     return writeMeta(s);
   }

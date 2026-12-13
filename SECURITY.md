@@ -41,7 +41,20 @@ Runtime dependencies are kept to a minimum and pinned exactly. Each one must jus
 
 AES-256-GCM comes from WebCrypto (built into the browser), not from a package.
 
-Dev dependencies (`typescript`, `vitest`, `fast-check`, `@types/node`) never reach the shipped app.
+Dev dependencies (`typescript`, `vitest`, `fast-check`, `@types/node`, `vite`, `@playwright/test`)
+never reach the shipped app. Vite only bundles our code and the two runtime packages above. The
+built app is about 117 KB of JavaScript (43 KB gzipped) with no other third-party code.
+
+## The web app
+
+See the UI section of [THREAT_MODEL.md](THREAT_MODEL.md): strict CSP with Trusted Types, SRI, no
+third-party requests, clipboard auto-clear, idle auto-lock. To check a deployed copy, build the same
+commit locally and compare:
+
+```bash
+npm ci && npm run build
+diff -r dist/ path/to/downloaded-copy/   # or compare the sha384 hashes in dist/index.html
+```
 CI installs with `--ignore-scripts` and runs `npm audit signatures`. GitHub Actions are pinned by
 commit SHA.
 

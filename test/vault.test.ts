@@ -243,3 +243,20 @@ describe('vault', () => {
     await expect(Vault.unlock('{"format":"other"}', PASS)).rejects.toThrow(BoxError);
   });
 });
+
+describe('seed cosmetics', () => {
+  it('updateSeed can add and remove an image, and keeps backedUpAt', async () => {
+    const v = await Vault.create(PASS, { cost });
+    const s = v.addSeed(flower);
+    v.markBackedUp(s.id);
+    const img = 'data:image/png;base64,AAAA';
+    expect(v.updateSeed(s.id, { image: img }).image).toBe(img);
+    const after = v.updateSeed(s.id, { image: null, name: 'Renamed' });
+    expect(after.image).toBeUndefined();
+    expect(after.name).toBe('Renamed');
+    expect(after.backedUpAt).toBeTypeOf('number');
+    const again = await Vault.unlock(await v.seal(), PASS);
+    expect(again.seeds()[0]!.image).toBeUndefined();
+    expect(() => v.updateSeed(s.id, { image: 'javascript:alert(1)' })).toThrow(VaultError);
+  });
+});

@@ -7,3 +7,6 @@ coverage/
 .env*
 # local MCP config (points at private infra)
 .mcp.json
+.scratch/
+test-results/
+playwright-report/

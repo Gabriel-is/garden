@@ -586,15 +586,34 @@ export const SECURITY_QUESTIONS = [
 // Helper functions
 // ──────────────────────────────────────────────
 
-/** Pick one random element from an array. */
-export function pick<T>(arr: readonly T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+/**
+ * Uniform random integer in [0, n), from crypto.getRandomValues with rejection sampling so there is
+ * no modulo bias. Names and colors aren't secret, but there's no reason to use a weak RNG anywhere.
+ */
+export function randomInt(n: number): number {
+  if (!Number.isInteger(n) || n < 1 || n > 2 ** 32) throw new RangeError('randomInt needs 1 <= n <= 2^32');
+  const limit = 2 ** 32 - (2 ** 32 % n);
+  const buf = new Uint32Array(1);
+  for (;;) {
+    globalThis.crypto.getRandomValues(buf);
+    if (buf[0]! < limit) return buf[0]! % n;
+  }
 }
 
-/** Pick n unique random elements from an array. */
+/** Pick one random element from an array. */
+export function pick<T>(arr: readonly T[]): T {
+  if (arr.length === 0) throw new RangeError('cannot pick from an empty array');
+  return arr[randomInt(arr.length)]!;
+}
+
+/** Pick n unique random elements from an array (Fisher–Yates, unbiased). */
 export function pickN<T>(arr: readonly T[], n: number): T[] {
-  const shuffled = [...arr].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, n);
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a.slice(0, n);
 }
 
 /** Deterministic pick based on a string seed (simple djb2 hash). */
@@ -603,7 +622,7 @@ export function seededPick<T>(arr: readonly T[], seed: string): T {
   for (let i = 0; i < seed.length; i++) {
     hash = ((hash << 5) + hash + seed.charCodeAt(i)) | 0;
   }
-  return arr[Math.abs(hash) % arr.length];
+  return arr[Math.abs(hash) % arr.length]!;
 }
 
 /** Generate a random "Adjective Noun" name. */
@@ -615,7 +634,7 @@ export function generateName(): { name: string; emoji: string } {
 
 /** Generate a random hex color. */
 export function generateHexColor(): string {
-  return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+  return '#' + randomInt(0x1000000).toString(16).padStart(6, '0').toUpperCase();
 }
 
 /** Generate a question from a random template, filling in slots. */
