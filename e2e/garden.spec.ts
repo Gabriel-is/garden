@@ -245,3 +245,17 @@ test.describe('reduced motion', () => {
     expect(parseFloat(d)).toBeLessThanOrEqual(0.001);
   });
 });
+
+test('a save in one tab locks other unlocked tabs, so a stale tab cannot overwrite it', async ({ page, context }) => {
+  await createGarden(page);
+  await plantSeed(page, 'First Seed');
+  const other = await context.newPage();
+  await other.goto('/');
+  await unlock(other);
+  await expect(other.locator('.plant-tile[data-seed]')).toHaveCount(1);
+
+  await plantSeed(page, 'Second Seed');
+  await expect(other.getByText('The garden changed in another tab')).toBeVisible();
+  await unlock(other);
+  await expect(other.locator('.plant-tile[data-seed]')).toHaveCount(2);
+});

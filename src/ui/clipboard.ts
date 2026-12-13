@@ -25,10 +25,16 @@ export async function copySecret(text: string): Promise<void> {
   await navigator.clipboard.writeText(text);
   clearTimeout(timer);
   pending = false;
-  timer = setTimeout(() => void clearNow(), CLEAR_AFTER_MS);
+  timer = setTimeout(() => {
+    timer = undefined;
+    void clearNow();
+  }, CLEAR_AFTER_MS);
 }
 
-/** On lock: if we copied something recently, clear it now instead of waiting. */
+/**
+ * On lock: if a copy is still inside its 20-second window, clear it now instead of waiting.
+ * Once the window has passed (and the clear ran), the clipboard is left alone.
+ */
 export function clearIfRecent(): void {
   if (timer !== undefined) {
     clearTimeout(timer);

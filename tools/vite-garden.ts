@@ -90,7 +90,9 @@ export function garden(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html) {
-        return html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+        const out = html.replace(/<meta charset="utf-8"\s*\/?>/i, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+        if (!out.includes('http-equiv="Content-Security-Policy"')) throw new Error('could not inject the CSP: index.html needs <meta charset="utf-8">');
+        return out;
       },
     },
     writeBundle() {
@@ -98,6 +100,7 @@ export function garden(): Plugin {
       const indexPath = join(out, 'index.html');
       const read = (url: string) => readFileSync(join(out, url.replace(/^\.?\//, '')));
       const html = addIntegrity(readFileSync(indexPath, 'utf8'), read);
+      if (!html.includes(`content="${CSP}"`)) throw new Error('the built index.html has no CSP');
       if (/<script(?![^>]*\bsrc=)[^>]*>/.test(html)) throw new Error('inline <script> found in index.html; the CSP forbids it');
       if (/\sstyle=|<style\b/.test(html)) throw new Error('inline style found in index.html; the CSP forbids it');
       writeFileSync(indexPath, html);

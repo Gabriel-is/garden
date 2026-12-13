@@ -90,7 +90,7 @@ only in your browser. Nothing is sent anywhere: there is no server, no account a
 
 - **Content-Security-Policy**, set in a `<meta>` tag because static hosts can't set headers:
   `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;
-  connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none';
+  font-src 'none'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none';
   object-src 'none'; require-trusted-types-for 'script'; trusted-types garden`. That means no inline
   script, no inline style attributes, no `eval`, and no third-party origin of any kind.
 - **Trusted Types** are required for script sinks. The only policy, `garden`, approves exactly one
@@ -100,6 +100,9 @@ only in your browser. Nothing is sent anywhere: there is no server, no account a
   fails if `index.html` contains inline script or style.
 - **No third-party scripts, fonts, images or analytics.** It uses system fonts, and icons are inline
   SVG built in code. The E2E suite checks that every request goes to the app's own origin.
+- **One writer at a time.** When one tab saves, any other unlocked tab of the garden locks itself,
+  so a stale tab can't overwrite newer data. A change still waiting to be saved is sealed before the
+  keys are wiped on lock.
 - **No framing.** A meta CSP can't set `frame-ancestors`, so the app refuses to run if
   `window.top !== window.self`, which blocks clickjacking.
 - **Offline.** A generated service worker precaches exactly the built files and answers only
@@ -112,7 +115,8 @@ only in your browser. Nothing is sent anywhere: there is no server, no account a
 - **Copy, then auto-clear.** Copying writes the password to the clipboard and overwrites it with an
   empty string 20 seconds later. Browsers only allow clipboard writes while the page has focus, so
   if the page isn't focused at that moment, the clear happens as soon as it is. Locking the garden
-  clears a recent copy immediately. Clipboard managers and OS clipboard history can still keep a
+  clears a copy that's still inside its 20-second window right away (when the browser allows a
+  clipboard write at that moment). Clipboard managers and OS clipboard history can still keep a
   copy, and we can't prevent that.
 - **Idle auto-lock** (5 minutes by default, 1 to 30 in Settings) calls `vault.relockAll()` and
   `vault.lock()`, which wipe the seed keys and the keys of any unlocked beds. It also drops every

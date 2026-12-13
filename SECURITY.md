@@ -44,6 +44,8 @@ AES-256-GCM comes from WebCrypto (built into the browser), not from a package.
 Dev dependencies (`typescript`, `vitest`, `fast-check`, `@types/node`, `vite`, `@playwright/test`)
 never reach the shipped app. Vite only bundles our code and the two runtime packages above. The
 built app is about 117 KB of JavaScript (43 KB gzipped) with no other third-party code.
+CI installs with `--ignore-scripts` and runs `npm audit signatures`. GitHub Actions are pinned by
+commit SHA.
 
 ## The web app
 
@@ -55,8 +57,6 @@ commit locally and compare:
 npm ci && npm run build
 diff -r dist/ path/to/downloaded-copy/   # or compare the sha384 hashes in dist/index.html
 ```
-CI installs with `--ignore-scripts` and runs `npm audit signatures`. GitHub Actions are pinned by
-commit SHA.
 
 ## Supported versions
 

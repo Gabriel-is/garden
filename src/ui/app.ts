@@ -62,42 +62,78 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 // ---------- persistence ----------
 
 let saving: Promise<void> = Promise.resolve();
+/** True while a change hasn't been sealed yet. */
+let dirty = false;
 
-/** Seal and store. Saves run one after another so an older state never overwrites a newer one. */
-function persist(): Promise<void> {
-  const v = vault;
-  saving = saving
-    .then(async () => {
-      if (!v || v.isLocked) return;
-      await saveVault(await v.seal());
-    })
-    .catch((e: unknown) => toast(`Couldn't save: ${message(e)}`, 'error'));
+/** Tabs of the same garden tell each other when they save, so a stale tab can't overwrite a newer vault. */
+const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('walled-garden') : null;
+channel?.addEventListener('message', (e: MessageEvent) => {
+  if (e.data === 'saved' && vault) lockNow('other-tab');
+});
+
+function enqueue(job: () => Promise<void>): Promise<void> {
+  saving = saving.then(job).catch((e: unknown) => toast(`Couldn't save: ${message(e)}`, 'error'));
   return saving;
+}
+
+async function store(box: Promise<Box>): Promise<void> {
+  await saveVault(await box);
+  channel?.postMessage('saved');
+}
+
+/**
+ * Seal and store. Saves run one after another so an older state never overwrites a newer one.
+ * The seal happens when the save runs, so it captures every change made before it.
+ */
+function persist(): Promise<void> {
+  dirty = true;
+  const v = vault;
+  return enqueue(async () => {
+    if (!v || v.isLocked || !dirty) return;
+    dirty = false;
+    await store(v.seal());
+  });
 }
 
 // ---------- session ----------
 
 function startSession(v: Vault): void {
   vault = v;
+  dirty = false;
   idle.minutes = settings.autoLockMinutes;
   idle.start();
 }
 
-export function lockNow(reason: 'manual' | 'idle' | 'hidden'): void {
+export function lockNow(reason: 'manual' | 'idle' | 'hidden' | 'other-tab'): void {
   if (!vault) return;
   idle.stop();
   const v = vault;
   vault = null;
   if (!v.isLocked) {
+    // A change whose save hasn't run yet would be lost once the keys are wiped. Vault.seal() takes
+    // its snapshot synchronously, so start it before lock() and let the save finish afterwards.
+    if (dirty && reason !== 'other-tab') {
+      dirty = false;
+      const snapshot = v.seal();
+      void enqueue(() => store(snapshot));
+    }
     v.relockAll();
     v.lock();
   }
+  dirty = false;
   current = null;
   clearIfRecent();
   closeAllSheets();
   root().replaceChildren();
-  void loadVault().then((box) => {
-    if (box) showUnlock(box, reason === 'idle' ? `Locked after ${plural(settings.autoLockMinutes, 'minute')} without activity.` : undefined);
+  const note =
+    reason === 'idle'
+      ? `Locked after ${plural(settings.autoLockMinutes, 'minute')} without activity.`
+      : reason === 'other-tab'
+        ? 'The garden changed in another tab, so this one locked. Unlock to see the latest.'
+        : undefined;
+  void saving.then(loadVault).then((box) => {
+    if (vault) return;
+    if (box) showUnlock(box, note);
     else showWelcome();
   });
 }
@@ -238,7 +274,9 @@ function showUnlock(box: Box, note?: string): void {
     if (!pass.input.value) return err.show('Type your master passphrase.');
     art.classList.add('opening');
     try {
-      const v = await busy(btn, 'Opening the gate…', () => Vault.unlock(box, pass.input.value));
+      // Read the stored box again: another tab may have saved since this screen was drawn.
+      const latest = (await loadVault()) ?? box;
+      const v = await busy(btn, 'Opening the gate…', () => Vault.unlock(latest, pass.input.value));
       pass.input.value = '';
       startSession(v);
       showReveal('unlock', showGarden);
@@ -1324,16 +1362,19 @@ function openSettingsSheet(): void {
         toast('Type “erase” first.', 'error');
         return;
       }
-      await saving;
-      await eraseVault();
-      sh.close();
+      // Drop the session first, so no save can run after the delete and bring the garden back.
       idle.stop();
       const v = vault;
       vault = null;
+      dirty = false;
       if (v && !v.isLocked) {
         v.relockAll();
         v.lock();
       }
+      await saving;
+      await eraseVault();
+      channel?.postMessage('saved');
+      sh.close();
       current = null;
       clearIfRecent();
       showWelcome();
