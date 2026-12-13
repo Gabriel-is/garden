@@ -2070,3 +2070,8 @@ dialog.sheet.closing::backdrop {
     animation: none !important;
   }
 }
+
+/* An empty meadow has no ground line, so the welcome text reads cleanly. */
+.meadow:has(.empty-garden) {
+  background: var(--card);
+}
