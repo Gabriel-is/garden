@@ -368,6 +368,7 @@ let els: {
   phrase: HTMLInputElement;
   nag: HTMLElement;
   badge: HTMLElement;
+  backupBtn: HTMLButtonElement;
   plants: Map<string, Element>;
 } | null = null;
 
@@ -390,13 +391,14 @@ function bloom(ids: string[]): void {
 function showGarden(): void {
   const v = need();
   const badge = h('span', { class: 'badge', attrs: { hidden: true } });
-  const backupBtn = button('Backup', openBackupSheet, { kind: 'ghost', icon: 'shield' });
+  // aria-labels: on phones these buttons show only their icons, so the label carries the name.
+  const backupBtn = button('Backup', openBackupSheet, { kind: 'ghost', icon: 'shield', aria: 'Backup' });
   backupBtn.append(badge);
   const topbar = h(
     'header',
     { class: 'topbar' },
     h('div', { class: 'brand' }, drawFlower(v.fingerprint, 34), h('span', { text: 'Walled Garden' })),
-    h('nav', { class: 'tools' }, backupBtn, button('Settings', openSettingsSheet, { kind: 'ghost', icon: 'sliders' }), button('Lock', () => lockNow('manual'), { kind: 'ghost', icon: 'lock' })),
+    h('nav', { class: 'tools' }, backupBtn, button('Settings', openSettingsSheet, { kind: 'ghost', icon: 'sliders', aria: 'Settings' }), button('Lock', () => lockNow('manual'), { kind: 'ghost', icon: 'lock', aria: 'Lock' })),
   );
 
   const phrase = h('input', {
@@ -424,7 +426,7 @@ function showGarden(): void {
   const meadow = h('section', { class: 'meadow', attrs: { 'aria-label': 'Your seeds' } });
   const nag = h('div', { class: 'nag', attrs: { hidden: true, role: 'status' } });
 
-  els = { meadow, chips, result, sites, count, search, phrase, nag, badge, plants: new Map() };
+  els = { meadow, chips, result, sites, count, search, phrase, nag, badge, backupBtn, plants: new Map() };
   const screen = h(
     'div',
     { class: 'screen garden' },
@@ -477,6 +479,7 @@ function renderNag(): void {
   if (!els) return;
   const pending = allSeedMetas().filter((m) => !m.backedUpAt);
   els.badge.hidden = pending.length === 0;
+  els.backupBtn.setAttribute('aria-label', pending.length ? `Backup, ${plural(pending.length, 'seed')} not backed up` : 'Backup');
   els.badge.textContent = String(pending.length);
   els.nag.hidden = pending.length === 0;
   if (!pending.length) return;

@@ -259,3 +259,15 @@ test('a save in one tab locks other unlocked tabs, so a stale tab cannot overwri
   await unlock(other);
   await expect(other.locator('.plant-tile[data-seed]')).toHaveCount(2);
 });
+
+test.describe('phone layout', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('icon-only topbar buttons keep their names and the page never scrolls sideways', async ({ page }) => {
+    await createGarden(page);
+    await plantSeed(page);
+    for (const name of ['Settings', 'Lock']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Backup, 1 seed not backed up' })).toBeVisible();
+    await grow(page, 'github.com');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});
