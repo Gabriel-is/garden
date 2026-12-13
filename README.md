@@ -62,11 +62,13 @@ npm run e2e       # Playwright end-to-end tests against the production build (--
 npm run preview   # serve the production build at http://localhost:4173
 ```
 
-`node tools/record-demo.mjs` re-records `docs/demo.gif`. It needs ffmpeg and a running
-`npm run preview`.
+`node tools/record-demo.mjs` re-records `docs/demo.gif`. Run `npm run build` first, keep
+`npm run preview` running, and have ffmpeg installed.
 
-Deployment: `.github/workflows/pages.yml` builds and publishes to GitHub Pages on every push to
-`main`. Enable it under Settings → Pages → Source: GitHub Actions.
+Deployment: `.github/workflows/pages.yml` publishes to GitHub Pages, but only when run by hand
+(Actions → pages → Run workflow). A Pages site is public even for a private repository, so it
+stays off until going public is decided. It needs Pages enabled (Settings → Pages → Source:
+GitHub Actions). The workflow runs the full test gate before publishing.
 
 ## License
 

@@ -1,12 +1,13 @@
 name: pages
 
-# Builds the static app and publishes it to GitHub Pages. Runs on pushes to main (after CI-checked
-# merges) or by hand. It doesn't change the repository's visibility, and it only works once Pages is
-# enabled in the repo settings (Source: GitHub Actions).
+# Builds the static app and publishes it to GitHub Pages. Manual only (Actions → pages → Run
+# workflow): a Pages site is public even when the repository is private, so nothing goes online
+# until someone decides it should. It never changes the repository's visibility, and it needs
+# Pages enabled first (Settings → Pages → Source: GitHub Actions). The build runs the same gate as
+# CI (types, unit tests, the independent Python vector check, E2E against the built app) before
+# anything is published.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,11 +28,18 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
       - run: npm ci --ignore-scripts
       - run: npm audit signatures
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - name: Independent reference implementation agrees with the vectors
+        run: npm run vectors:check
+      - run: npx playwright install --with-deps chromium
+      - name: E2E against the production build (also builds dist/)
+        run: npm run e2e
       - name: Print the SRI hashes, so a deployed copy can be checked against this run
         run: grep -o 'integrity="[^"]*"' dist/index.html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
