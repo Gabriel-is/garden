@@ -1,6 +1,6 @@
 # Walled Garden
 
-A deterministic password generator that runs entirely in your browser. A **seed** (a random 256-bit
+**Use it at [garden.tobe.you](https://garden.tobe.you).** A deterministic password generator that runs entirely in your browser. A **seed** (a random 256-bit
 secret with a name, color and emoji) plus a short phrase like `github.com` always grows the same
 strong password. There is no server, no account and no password database to sync or leak.
 
@@ -65,10 +65,11 @@ npm run preview   # serve the production build at http://localhost:4173
 `node tools/record-demo.mjs` re-records `docs/demo.gif`. Run `npm run build` first, keep
 `npm run preview` running, and have ffmpeg installed.
 
-Deployment: `.github/workflows/pages.yml` publishes to GitHub Pages, but only when run by hand
-(Actions → pages → Run workflow). A Pages site is public even for a private repository, so it
-stays off until going public is decided. It needs Pages enabled (Settings → Pages → Source:
-GitHub Actions). The workflow runs the full test gate before publishing.
+Deployment: [garden.tobe.you](https://garden.tobe.you) is served by Vercel from `main`. `vercel.json`
+sets the build and adds real HTTP security headers on top of the meta CSP: the same CSP plus
+`frame-ancestors 'none'`, HSTS, `nosniff`, `no-referrer`, and a locked-down Permissions-Policy.
+`.github/workflows/pages.yml` can publish a mirror to GitHub Pages instead, but only when run by
+hand (Settings → Pages → Source: GitHub Actions). It runs the full test gate first.
 
 ## License
 

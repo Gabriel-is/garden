@@ -104,7 +104,11 @@ only in your browser. Nothing is sent anywhere: there is no server, no account a
   so a stale tab can't overwrite newer data. A change still waiting to be saved is sealed before the
   keys are wiped on lock.
 - **No framing.** A meta CSP can't set `frame-ancestors`, so the app refuses to run if
-  `window.top !== window.self`, which blocks clickjacking.
+  `window.top !== window.self`, which blocks clickjacking. The hosted copy at garden.tobe.you
+  also sends the CSP as an HTTP header with `frame-ancestors 'none'`, plus `X-Frame-Options: DENY`,
+  HSTS and `nosniff` (`vercel.json`).
+- **Its own origin.** garden.tobe.you is a separate origin from the rest of tobe.you, so no other
+  page there can read the garden's IndexedDB.
 - **Offline.** A generated service worker precaches exactly the built files and answers only
   same-origin GET requests. It never caches anything else.
 

@@ -6,6 +6,7 @@ import { ACCENT_NAMES, describeFlower, flowerSpec, HUE_NAMES, OUTLINES, petalPat
 import { randomSeedLook } from '../src/ui/names';
 import { safeColor, shade, variety } from '../src/ui/plant';
 import { charsetBits, estimate, formatDuration, MIN_SCORE, suggestPassphrase, wordBits } from '../src/ui/strength';
+import { readFileSync } from 'node:fs';
 import { addIntegrity, CSP, serviceWorker } from '../tools/vite-garden';
 
 describe('word lists use crypto.getRandomValues', () => {
@@ -162,5 +163,28 @@ describe('build hardening', () => {
     expect(sw).toContain('"./assets/a.js"');
     expect(sw).toContain("req.method !== 'GET'");
     expect(sw).toContain('self.location.origin');
+  });
+});
+
+describe('hosting headers (vercel.json)', () => {
+  const cfg = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const all = cfg.headers.find((h: { source: string }) => h.source === '/(.*)').headers as { key: string; value: string }[];
+  const get = (k: string) => all.find((h) => h.key === k)?.value;
+
+  it('sends the same CSP as the meta tag, plus frame-ancestors', () => {
+    expect(get('Content-Security-Policy')).toBe(`${CSP}; frame-ancestors 'none'`);
+  });
+
+  it('sends the other hardening headers', () => {
+    expect(get('X-Content-Type-Options')).toBe('nosniff');
+    expect(get('X-Frame-Options')).toBe('DENY');
+    expect(get('Referrer-Policy')).toBe('no-referrer');
+    expect(get('Strict-Transport-Security')).toMatch(/max-age=\d{7,}/);
+  });
+
+  it('never lets the service worker or index.html go stale in caches', () => {
+    const nc = cfg.headers.find((h: { source: string }) => h.source.includes('sw.js'));
+    expect(nc.source).toContain('index.html');
+    expect(nc.headers[0].value).toBe('no-cache');
   });
 });
