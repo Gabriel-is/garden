@@ -1,0 +1,380 @@
+{
+  "chain": [
+    {
+      "name": "single",
+      "seeds": [
+        "a"
+      ],
+      "expected": "05b70d676742ec29743a171d30af3866056466d7dc860ecf19c090fda5593b95"
+    },
+    {
+      "name": "ab",
+      "seeds": [
+        "a",
+        "b"
+      ],
+      "expected": "1fa70573e04b33ed7c96aece825a9120f734085cc7c7c0c27297c234c1d17e49"
+    },
+    {
+      "name": "ba",
+      "seeds": [
+        "b",
+        "a"
+      ],
+      "expected": "3f76598b5b03100d0d42bfe14c04c3e4361667f1f53963d9b117de265f701918"
+    },
+    {
+      "name": "abc",
+      "seeds": [
+        "a",
+        "b",
+        "c"
+      ],
+      "expected": "94484c7470c7c65843599fe4b9441e39b852474a4d13cb18a5a51f4b82248672"
+    },
+    {
+      "name": "aa",
+      "seeds": [
+        "a",
+        "a"
+      ],
+      "expected": "6d0d982a07d6b7c1737d955716c9cc969b74924470530e184151022e52513676"
+    }
+  ],
+  "fingerprint": [
+    {
+      "name": "zero",
+      "seed": "zero",
+      "expected": {
+        "shape": 1,
+        "hue": 11,
+        "petals": 6,
+        "accent": 5
+      }
+    },
+    {
+      "name": "ff",
+      "seed": "ff",
+      "expected": {
+        "shape": 14,
+        "hue": 16,
+        "petals": 10,
+        "accent": 15
+      }
+    },
+    {
+      "name": "a",
+      "seed": "a",
+      "expected": {
+        "shape": 2,
+        "hue": 19,
+        "petals": 8,
+        "accent": 11
+      }
+    },
+    {
+      "name": "b",
+      "seed": "b",
+      "expected": {
+        "shape": 3,
+        "hue": 6,
+        "petals": 3,
+        "accent": 5
+      }
+    },
+    {
+      "name": "c",
+      "seed": "c",
+      "expected": {
+        "shape": 15,
+        "hue": 7,
+        "petals": 6,
+        "accent": 11
+      }
+    }
+  ],
+  "normalize": [
+    {
+      "input": "gmail",
+      "name": "plain",
+      "expected": "gmail"
+    },
+    {
+      "input": "  Gmail ",
+      "name": "case-and-edges",
+      "expected": "gmail"
+    },
+    {
+      "input": "ｇｍａｉｌ",
+      "name": "fullwidth",
+      "expected": "gmail"
+    },
+    {
+      "input": "Work\t\t  Email",
+      "name": "tabs-and-runs",
+      "expected": "work email"
+    },
+    {
+      "input": " work　email ",
+      "name": "nbsp-and-ideographic",
+      "expected": "work email"
+    },
+    {
+      "input": "ﬁle",
+      "name": "ligature",
+      "expected": "file"
+    },
+    {
+      "input": "bank①",
+      "name": "compat-digits",
+      "expected": "bank1"
+    },
+    {
+      "input": "Café",
+      "name": "accents-composed",
+      "expected": "café"
+    },
+    {
+      "input": "Café",
+      "name": "accents-decomposed",
+      "expected": "café"
+    },
+    {
+      "input": "STRASSE straße",
+      "name": "german-sharp-s",
+      "expected": "strasse straße"
+    },
+    {
+      "input": "ΣΊΣΥΦΟΣ",
+      "name": "greek",
+      "expected": "σίσυφος"
+    },
+    {
+      "input": "🌱 Garden",
+      "name": "emoji",
+      "expected": "🌱 garden"
+    },
+    {
+      "input": "﻿github﻿",
+      "name": "bom",
+      "expected": "github"
+    }
+  ],
+  "note": "Fixed test vectors. Never edit expected values for v1; a change in output means a bug or a new version.",
+  "password": [
+    {
+      "name": "default-gmail",
+      "phrase": "gmail",
+      "seeds": [
+        "a"
+      ],
+      "expected": "A7|YDWn%'<Z[9adyL~}Rr[AOu9E9/bx5"
+    },
+    {
+      "name": "default-gmail-normalized-input",
+      "phrase": "  GMAIL ",
+      "seeds": [
+        "a"
+      ],
+      "expected": "A7|YDWn%'<Z[9adyL~}Rr[AOu9E9/bx5"
+    },
+    {
+      "counter": 2,
+      "name": "default-gmail-counter-2",
+      "phrase": "gmail",
+      "seeds": [
+        "a"
+      ],
+      "expected": "^V.k]fS\"6tXZ(S~C$QU-g>NTj'.!U~*+"
+    },
+    {
+      "name": "default-github",
+      "phrase": "github",
+      "seeds": [
+        "a"
+      ],
+      "expected": "%u_e{R^)>}qK\\||a1,LN(BRF.&P%\"JE2"
+    },
+    {
+      "name": "seed-b-gmail",
+      "phrase": "gmail",
+      "seeds": [
+        "b"
+      ],
+      "expected": "nf?siZL{\\rdct;W@CL6}drJNr^^7xy<!"
+    },
+    {
+      "name": "zero-seed",
+      "phrase": "example.com",
+      "seeds": [
+        "zero"
+      ],
+      "expected": "et)tULf4rf_8|rArzqd>[W(EGdP-+ug#"
+    },
+    {
+      "counter": 4294967295,
+      "name": "ff-seed-max-counter",
+      "phrase": "example.com",
+      "seeds": [
+        "ff"
+      ],
+      "expected": "y>7+\\>Aad6`~0qjQU,p}!YZi{YHWr53^"
+    },
+    {
+      "name": "chain-ab",
+      "phrase": "gmail",
+      "seeds": [
+        "a",
+        "b"
+      ],
+      "expected": "^\"%oHeYq\"x0g*Nx/S\\W#)WkB.T'kEb>]"
+    },
+    {
+      "name": "chain-ba",
+      "phrase": "gmail",
+      "seeds": [
+        "b",
+        "a"
+      ],
+      "expected": "t2!YZ.vC3\"n3>y\\oX-?$bXCG_'1',?CZ"
+    },
+    {
+      "name": "chain-abc",
+      "phrase": "bank",
+      "seeds": [
+        "a",
+        "b",
+        "c"
+      ],
+      "expected": "_~f^'ZAJ3Dq=sD:U0M;)KRwRjvv`s'.Q"
+    },
+    {
+      "name": "length-16",
+      "phrase": "gmail",
+      "policy": {
+        "length": 16
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "PE<-IdA0UDru}L|+"
+    },
+    {
+      "name": "length-128",
+      "phrase": "gmail",
+      "policy": {
+        "length": 128
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "D_Uk\\}H?DPtGioI]0?\\U{3'3j&*5$]%^Pz{_y?pt:DB/BQ^hpNp~Mm$]<![~^<#fJoEDp5s\\c>KftM_h^D|yZr(vK`;[t)t'`kmTx2%7A]WCh_ac\\|=;y#Zw^Wn,'HU/"
+    },
+    {
+      "name": "worst-case-length-4",
+      "phrase": "gmail",
+      "policy": {
+        "length": 4
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "mW5{"
+    },
+    {
+      "name": "pin-6-digits",
+      "phrase": "bank pin",
+      "policy": {
+        "digits": "required",
+        "length": 6,
+        "lower": "off",
+        "symbols": "off",
+        "upper": "off"
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "897073"
+    },
+    {
+      "name": "no-symbols",
+      "phrase": "legacy bank",
+      "policy": {
+        "length": 20,
+        "symbols": "off"
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "3h2JfxD8OT016lnnaNIo"
+    },
+    {
+      "name": "limited-symbols",
+      "phrase": "airline",
+      "policy": {
+        "symbolSet": "!@#$"
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "!jqE1uN$Ds0fSt9FjQPKiWhRLB!ZCBq@"
+    },
+    {
+      "name": "limited-symbols-unsorted-dupes",
+      "phrase": "airline",
+      "policy": {
+        "symbolSet": "$#@!!"
+      },
+      "seeds": [
+        "a"
+      ],
+      "expected": "!jqE1uN$Ds0fSt9FjQPKiWhRLB!ZCBq@"
+    },
+    {
+      "name": "optional-classes",
+      "phrase": "forum",
+      "policy": {
+        "digits": "on",
+        "length": 12,
+        "lower": "on",
+        "symbols": "on",
+        "upper": "on"
+      },
+      "seeds": [
+        "c"
+      ],
+      "expected": "w.uq)-+C=SL6"
+    },
+    {
+      "name": "lowercase-only",
+      "phrase": "wifi",
+      "policy": {
+        "digits": "off",
+        "length": 24,
+        "symbols": "off",
+        "upper": "off"
+      },
+      "seeds": [
+        "c"
+      ],
+      "expected": "dvlnipyzaleqlbwddvyojjyt"
+    },
+    {
+      "name": "unicode-phrase",
+      "phrase": "Café 🌱",
+      "seeds": [
+        "b"
+      ],
+      "expected": "6L=aW4?yRBV]\".8n#H^Eb:eI~!Bpb&Xi"
+    }
+  ],
+  "seeds": {
+    "a": "05b70d676742ec29743a171d30af3866056466d7dc860ecf19c090fda5593b95",
+    "b": "49443edc78ec91e3d44b4a5a72d4fc00c9deb671ca534a4075042bea144134b1",
+    "c": "7e48a14f85b633a819354ebffeb12cc5a336ef24a2616ab886faf0535934c926",
+    "ff": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "zero": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "spec": "docs/DERIVATION.md",
+  "version": 1
+}

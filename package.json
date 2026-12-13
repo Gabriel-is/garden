@@ -1,0 +1,25 @@
+{
+  "name": "walled-garden",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic, offline, client-side password generator",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "vectors:check": "python3 -I tools/reference.py --check test/vectors/v1.json",
+    "check": "npm run typecheck && npm test && npm run vectors:check"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
